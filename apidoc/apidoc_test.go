@@ -9,55 +9,59 @@ package apidoc_test
 // Type: Unit
 //
 // Test functions: 4
-// Total scenarios: 48
+// Total scenarios: 50
 //
 // #   Test Case                       Scenario                              Expected Result
 // 1   TestSpec_DescribesOperations    Request body required fields          [name, email]
-// 2   TestSpec_DescribesOperations    String with min/max and example tags  minLength 2, maxLength 50, example Alice
-// 3   TestSpec_DescribesOperations    email + custom validator              format email, pattern, x-validation entry
-// 4   TestSpec_DescribesOperations    Optional oneof pointer in a request   String enum, not nullable
-// 5   TestSpec_DescribesOperations    Slice with max and dive               Array with maxItems and item minLength
-// 6   TestSpec_DescribesOperations    Slice with dive,uuid                  Array of uuid strings
-// 6a  TestSpec_DescribesOperations    Custom rule with a parameter          x-validation keeps rule and param, no pattern
-// 6b  TestSpec_DescribesOperations    date rule                             format date
-// 6c  TestSpec_DescribesOperations    Enum type slice in a request          Items $ref the type's enum
-// 6g  TestSpec_DescribesOperations    String type without an enum           Plain string
-// 6d  TestSpec_DescribesOperations    omitzero pointer with a pattern       anyOf the rule or "" (the validator skips "")
-// 6e  TestSpec_DescribesOperations    omitempty pointer with min            Plain minLength ("" is validated, so rejected)
-// 6f  TestSpec_DescribesOperations    omitempty plain string with min       anyOf the rule or ""
-// 7   TestSpec_DescribesOperations    Bearer security                       bearerAuth security requirement
-// 8   TestSpec_DescribesOperations    Route permissions                     x-permissions lists them
-// 9   TestSpec_DescribesOperations    Response struct                       uuid, date-time, nullable, enum tag and enum type fields
-// 9a  TestSpec_DescribesOperations    Response required fields              Fields without omitempty/omitzero; slices not nullable
-// 9b  TestSpec_DescribesOperations    Success envelope                      status, message, api_info, data required
-// 9c  TestSpec_DescribesOperations    Success envelope status               enum [success]
-// 9d  TestSpec_DescribesOperations    Paginated data                        items and pagination required
-// 9e  TestSpec_DescribesOperations    Pagination and APIInfo components     Always-present fields required
-// 9f  TestSpec_DescribesOperations    Enum type                             Component schema named after the type
-// 10  TestSpec_DescribesOperations    Paginated query                       page_size param with 1..100 bounds (5 params in all)
-// 11  TestSpec_DescribesOperations    Path :uuid                            Required uuid path parameter
-// 12  TestSpec_DescribesOperations    API key header security               Security keyed by the header name
-// 13  TestSpec_DescribesOperations    File upload route                     Required multipart/form-data body with binary file
-// 14  TestSpec_DescribesOperations    File upload route without Errors      Documents only its 200
-// 15  TestSpec_DescribesOperations    operationId                           Each operation carries its ID
-// 16  TestSpec_DescribesOperations    Route header                          Optional header parameter with description
-// 17  TestSpec_DescribesOperations    Error status with one error kind      code and reason limited to its errors, all required
-// 18  TestSpec_DescribesOperations    Errors of one status                  One response listing every reason, in order, once
-// 19  TestSpec_DescribesOperations    422 with only validation              Variant with required "error" (map or string)
-// 20  TestSpec_DescribesOperations    422 with validation and others        oneOf: validation variant, other reasons
-// 21  TestSpec_DescribesOperations    Response codes of a body route        Success, 422 and each declared status
-// 22  TestSpec_DescribesOperations    Error component                       All five fields required, status enum [error]
-// 23  TestSpec_DescribesOperations    Error component                       code and reason enums of every error listed
-// 24  TestSpec_DescribesOperations    Error component                       Optional "error" of map or string
-// 25  TestSpec_Rejects                Operation without an ID               Error naming the route
-// 26  TestSpec_Rejects                Two operations sharing an ID          Error naming the ID
-// 27  TestSpec_Rejects                Two enums of one type name            Error naming the type
-// 28  TestRegister_ServesPageAndSpec  GET /docs                             HTML page loading /docs/openapi.json
-// 29  TestRegister_ServesPageAndSpec  GET /docs                             HTML page titled with the API name
-// 30  TestRegister_ServesPageAndSpec  GET /docs/openapi.json                The spec as JSON
-// 31  TestSpec_TypesPathParameters    :family_uuid                          uuid string
-// 32  TestSpec_TypesPathParameters    :id                                   integer
-// 33  TestSpec_TypesPathParameters    :slug                                 plain string
+// 2   TestSpec_DescribesOperations    pattern tag                           pattern ^[a-z_]+$
+// 3   TestSpec_DescribesOperations    String with min/max and example tags  minLength 2, maxLength 50, example Alice
+// 4   TestSpec_DescribesOperations    email + custom validator              format email, pattern, x-validation entry
+// 5   TestSpec_DescribesOperations    Optional oneof pointer in a request   String enum, not nullable
+// 6   TestSpec_DescribesOperations    Slice with max and dive               Array with maxItems and item minLength
+// 7   TestSpec_DescribesOperations    Slice with dive,uuid                  Array of uuid strings
+// 8   TestSpec_DescribesOperations    Custom rule with a parameter          x-validation keeps rule and param, no pattern
+// 9   TestSpec_DescribesOperations    date rule                             format date
+// 10  TestSpec_DescribesOperations    Enum type slice in a request          Items $ref the type's enum
+// 11  TestSpec_DescribesOperations    String type without an enum           Plain string
+// 12  TestSpec_DescribesOperations    omitzero pointer with a pattern       anyOf the rule or "" (the validator skips "")
+// 13  TestSpec_DescribesOperations    omitempty pointer with min            Plain minLength ("" is validated, so rejected)
+// 14  TestSpec_DescribesOperations    omitempty plain string with min       anyOf the rule or ""
+// 15  TestSpec_DescribesOperations    Bearer security                       bearerAuth security requirement
+// 16  TestSpec_DescribesOperations    Route permissions                     x-permissions lists them
+// 17  TestSpec_DescribesOperations    Response struct                       uuid, date-time, nullable, enum tag and enum type fields
+// 18  TestSpec_DescribesOperations    Response required fields              Fields without omitempty/omitzero; slices not nullable
+// 19  TestSpec_DescribesOperations    Success envelope                      status, message, api_info, data required
+// 20  TestSpec_DescribesOperations    Success envelope status               enum [success]
+// 21  TestSpec_DescribesOperations    Paginated data                        items and pagination required
+// 22  TestSpec_DescribesOperations    Pagination component                  Always-present fields required
+// 23  TestSpec_DescribesOperations    APIInfo component                     Always-present fields required
+// 24  TestSpec_DescribesOperations    Enum type                             Component schema named after the type
+// 25  TestSpec_DescribesOperations    Paginated query                       page_size param with 1..100 bounds (5 params in all)
+// 26  TestSpec_DescribesOperations    Path :uuid                            Required uuid path parameter
+// 27  TestSpec_DescribesOperations    API key header security               Security keyed by the header name
+// 28  TestSpec_DescribesOperations    File upload route                     Required multipart/form-data body with binary file
+// 29  TestSpec_DescribesOperations    File upload route without Errors      Documents only its 200
+// 30  TestSpec_DescribesOperations    operationId                           Each operation carries its ID
+// 31  TestSpec_DescribesOperations    Route header                          Optional header parameter with description
+// 32  TestSpec_DescribesOperations    Error status with one error kind      code and reason limited to its errors, all required
+// 33  TestSpec_DescribesOperations    Errors of one status                  One response listing every reason, in order, once
+// 34  TestSpec_DescribesOperations    422 with only validation              Variant with required "error" (map or string)
+// 35  TestSpec_DescribesOperations    422 with validation and others        oneOf: validation variant, other reasons
+// 36  TestSpec_DescribesOperations    Response codes of a body route        Success, 422 and each declared status
+// 37  TestSpec_DescribesOperations    Error component                       All five fields required, status enum [error]
+// 38  TestSpec_DescribesOperations    Error component status                status enum [error]
+// 39  TestSpec_DescribesOperations    Error component codes                 code enum of every error listed
+// 40  TestSpec_DescribesOperations    Error component reasons               reason enum of every error listed
+// 41  TestSpec_DescribesOperations    Error component detail                Optional "error" of map or string
+// 42  TestSpec_Rejects                Operation without an ID               Error naming the route
+// 43  TestSpec_Rejects                Two operations sharing an ID          Error naming the ID
+// 44  TestSpec_Rejects                Two enums of one type name            Error naming the type
+// 45  TestRegister_ServesPageAndSpec  GET /docs                             HTML page loading /docs/openapi.json
+// 46  TestRegister_ServesPageAndSpec  GET /docs                             HTML page titled with the API name
+// 47  TestRegister_ServesPageAndSpec  GET /docs/openapi.json                The spec as JSON
+// 48  TestSpec_TypesPathParameters    :family_uuid                          uuid string
+// 49  TestSpec_TypesPathParameters    :id                                   integer
+// 50  TestSpec_TypesPathParameters    :slug                                 plain string
 //
 // =============================================================================
 

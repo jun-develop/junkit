@@ -8,43 +8,45 @@ package scaffold_test
 // Purpose: Verify feature naming, migration numbering, and generating/removing feature files.
 // Type: Unit (uses temporary directories)
 //
-// Test functions: 12
-// Total scenarios: 33
+// Test functions: 14
+// Total scenarios: 35
 //
-// #   Test Case                                            Scenario                              Expected Result
-// 1   TestNewFeatureData_DerivesNames                      Simple word                           Pascal/camel names, plural table, module set
-// 2   TestNewFeatureData_DerivesNames                      snake_case words                      OrderItem / orderItem / order_items
-// 3   TestNewFeatureData_DerivesNames                      Explicit table                        Table is the given name
-// 4   TestNewFeatureData_DerivesNames                      Consonant + y                         Table ends in ies
-// 5   TestNewFeatureData_DerivesNames                      Vowel + y                             Table just adds s
-// 6   TestNewFeatureData_DerivesNames                      Ends in x                             Table adds es
-// 7   TestNewFeatureData_DerivesNames                      Ends in s                             Table adds es
-// 8   TestNewFeatureData_DerivesNames                      Ends in ch                            Table adds es
-// 9   TestNewFeatureData_DerivesNames                      Ends in sh                            Table adds es
-// 10  TestNewFeatureData_DerivesPluralAndModel             Simple word, default table            products / Product
-// 11  TestNewFeatureData_DerivesPluralAndModel             Explicit table names the model        Plural from the feature, model from the table
-// 12  TestNewFeatureData_DerivesPluralAndModel             Explicit table equal to the plural    users / User
-// 13  TestNewFeatureData_DerivesPluralAndModel             snake_case word                       order_items / OrderItem
-// 14  TestNewFeatureData_DerivesPluralAndModel             Consonant + y                         categories / Category
-// 15  TestNewFeatureData_DerivesPluralAndModel             Ends in x                             boxes / Box
-// 16  TestNewFeatureData_DerivesPluralAndModel             Ends in us (status)                   statuses / Status
-// 17  TestNewFeatureData_DerivesPluralAndModel             Ends in us (bus)                      buses / Bus
-// 18  TestNewFeatureData_DerivesPluralAndModel             Ends in ss                            classes / Class
-// 19  TestNewFeatureData_DerivesPluralAndModel             Ends in ch                            branches / Branch
-// 20  TestNewFeatureData_DerivesPluralAndModel             Vowel + y                             keys / Key
-// 21  TestNewFeatureData_DerivesPluralAndModel             Ends in se, explicit table            houses / House
-// 22  TestNextMigrationSeq_ReturnsNextSequence             Directory does not exist              000001
-// 23  TestNextMigrationSeq_ReturnsNextSequence             Empty directory                       000001
-// 24  TestNextMigrationSeq_ReturnsNextSequence             Highest existing is 000003            000004
-// 25  TestGenerateFeature_WritesFilesAndRegistersModule   Two templates and an fx.go            Files rendered; import and module line added to fx.go
-// 26  TestGenerateFeature_RefusesToOverwriteExistingFile  Target file already exists            Returns an error; file unchanged
-// 27  TestGenerateFeature_RenderErrorWritesNothing        Second template fails to render       Returns an error; no file written; rerun not blocked
-// 28  TestGenerateFeature_WriteErrorRollsBackWrittenFiles Second file cannot be written         Returns an error; first file removed again
-// 29  TestRemove_DeletesFeatureAndUnregistersModule        Feature dir, extra file, fx.go entry  All removed; fx.go no longer mentions the feature
-// 30  TestRemove_MissingExtraFileIsNotAnError              Extra file already absent             Returns no error
-// 31  TestRemove_MissingFeatureDirIsNotAnError             Feature dir already absent            Returns no error
-// 32  TestRemove_StopsBeforeDeletingWhenFxFileIsMissing    fx file does not exist                Returns an error; feature dir kept
-// 33  TestRemove_ReturnsErrorWhenExtraFileCannotBeRemoved  Extra file is a non-empty directory   Returns an error
+// #   Test Case                                             Scenario                              Expected Result
+// 1   TestNewFeatureData_DerivesNames                       Simple word                           Pascal/camel names, plural table, module set
+// 2   TestNewFeatureData_DerivesNames                       snake_case words                      OrderItem / orderItem / order_items
+// 3   TestNewFeatureData_DerivesNames                       Explicit table                        Table is the given name
+// 4   TestNewFeatureData_DerivesNames                       Consonant + y                         Table ends in ies
+// 5   TestNewFeatureData_DerivesNames                       Vowel + y                             Table just adds s
+// 6   TestNewFeatureData_DerivesNames                       Ends in x                             Table adds es
+// 7   TestNewFeatureData_DerivesNames                       Ends in s                             Table adds es
+// 8   TestNewFeatureData_DerivesNames                       Ends in ch                            Table adds es
+// 9   TestNewFeatureData_DerivesNames                       Ends in sh                            Table adds es
+// 10  TestNewFeatureData_DerivesPluralAndModel              Simple word, default table            products / Product
+// 11  TestNewFeatureData_DerivesPluralAndModel              Explicit table names the model        Plural from the feature, model from the table
+// 12  TestNewFeatureData_DerivesPluralAndModel              Explicit table equal to the plural    users / User
+// 13  TestNewFeatureData_DerivesPluralAndModel              snake_case word                       order_items / OrderItem
+// 14  TestNewFeatureData_DerivesPluralAndModel              Consonant + y                         categories / Category
+// 15  TestNewFeatureData_DerivesPluralAndModel              Ends in x                             boxes / Box
+// 16  TestNewFeatureData_DerivesPluralAndModel              Ends in us (status)                   statuses / Status
+// 17  TestNewFeatureData_DerivesPluralAndModel              Ends in us (bus)                      buses / Bus
+// 18  TestNewFeatureData_DerivesPluralAndModel              Ends in ss                            classes / Class
+// 19  TestNewFeatureData_DerivesPluralAndModel              Ends in ch                            branches / Branch
+// 20  TestNewFeatureData_DerivesPluralAndModel              Vowel + y                             keys / Key
+// 21  TestNewFeatureData_DerivesPluralAndModel              Ends in se, explicit table            houses / House
+// 22  TestNewFeatureData_DerivesAdditionalFields            Additional name forms and casings     Upper table and words capitalized
+// 23  TestNextMigrationSeq_ReturnsNextSequence              Directory does not exist              000001
+// 24  TestNextMigrationSeq_ReturnsNextSequence              Empty directory                       000001
+// 25  TestNextMigrationSeq_ReturnsNextSequence              Highest existing is 000003            000004
+// 26  TestGenerateFeature_WritesFilesAndRegistersModule     Two templates and an fx.go            Files rendered; import and module line added to fx.go
+// 27  TestGenerateFeature_RefusesToOverwriteExistingFile    Target file already exists            Returns an error; file unchanged
+// 28  TestGenerateFeature_RenderErrorWritesNothing          Second template fails to render       Returns an error; no file written; rerun not blocked
+// 29  TestGenerateFeature_WriteErrorRollsBackWrittenFiles   Second file cannot be written         Returns an error; first file removed again
+// 30  TestRemove_DeletesFeatureAndUnregistersModule         Feature dir, extra file, fx.go entry  All removed; fx.go no longer mentions the feature
+// 31  TestRemove_MissingExtraFileIsNotAnError               Extra file already absent             Returns no error
+// 32  TestRemove_MissingFeatureDirIsNotAnError              Feature dir already absent            Returns no error
+// 33  TestRemove_StopsBeforeDeletingWhenFxFileIsMissing     fx file does not exist                Returns an error; feature dir kept
+// 34  TestRemove_ReturnsErrorWhenExtraFileCannotBeRemoved   Extra file is a non-empty directory   Returns an error
+// 35  TestGenerate_AlignsOverviewAndHandlesTags             Template with tags and overview       Overview columns aligned; tags replaced
 //
 // =============================================================================
 

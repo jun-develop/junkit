@@ -9,7 +9,7 @@ package validation_test
 // Type: Unit
 //
 // Test functions: 13
-// Total scenarios: 46
+// Total scenarios: 49
 //
 // #   Test Case                                        Scenario                           Expected Result
 // 1   TestValidator_PasswordStrongTag                  Meets every requirement            Valid
@@ -54,10 +54,13 @@ package validation_test
 // 40  TestNewValidator_LoadsBlocklistFromPath          Domain listed in the file          Email rejected
 // 41  TestNewValidator_LoadsBlocklistFromPath          Upper-case entry in the file       Email rejected (offline smoke test; matching proven in internal test)
 // 42  TestNewValidator_LoadsBlocklistFromPath          Blocklist file missing             NewValidator returns os.ErrNotExist
-// 43  TestPattern_AgreesWithRule                       RE2-compatible rule patterns       Pattern accepts exactly what the rule accepts
-// 44  TestPattern_AgreesWithRule                       email_advanced pattern             Rejects every malformed sample
-// 45  TestPattern_AgreesWithRule                       password_strong pattern            Present (lookaheads; checked against JS by hand)
-// 46  TestPattern_AgreesWithRule                       Rule without a pattern             ok is false
+// 43  TestPattern_AgreesWithRule                       slug rule pattern                  Pattern accepts exactly what the rule accepts
+// 44  TestPattern_AgreesWithRule                       search rule pattern                Pattern accepts exactly what the rule accepts
+// 45  TestPattern_AgreesWithRule                       alphanum_dash rule pattern         Pattern accepts exactly what the rule accepts
+// 46  TestPattern_AgreesWithRule                       phone_advanced rule pattern        Pattern accepts exactly what the rule accepts
+// 47  TestPattern_AgreesWithRule                       email_advanced pattern             Rejects every malformed sample
+// 48  TestPattern_AgreesWithRule                       password_strong pattern            Present (lookaheads; checked against JS by hand)
+// 49  TestPattern_AgreesWithRule                       Rule without a pattern             ok is false
 //
 // =============================================================================
 
