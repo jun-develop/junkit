@@ -35,7 +35,7 @@ func Remove(cfg RemoveOptions) error {
 		return fmt.Errorf("scaffold: remove import: %w", err)
 	}
 
-	if err := gofmtPaths([]string{cfg.FxFile}); err != nil {
+	if err := gofmtPaths(cfg.FxFile); err != nil {
 		console.Warnf("gofmt %s: %v", cfg.FxFile, err)
 	}
 

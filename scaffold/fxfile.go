@@ -6,11 +6,15 @@ import (
 	"strings"
 )
 
-// addImportLine inserts importPath into the import block of path.
-func addImportLine(path, importPath, module string) error {
+// insertImportLine adds importPath to the import block of path next to existing module imports.
+func insertImportLine(path, importPath, module string) error {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
+	}
+
+	if strings.Contains(string(content), "\""+importPath+"\"") {
+		return nil
 	}
 
 	lines := strings.Split(string(content), "\n")
@@ -40,8 +44,8 @@ func removeImportLine(path, importPath string) error {
 	return filterLinesContaining(path, "\""+importPath+"\"")
 }
 
-// addModuleLine inserts moduleLine after marker in path.
-func addModuleLine(path, marker, moduleLine string) error {
+// insertAfterMarker inserts lines after marker in path (skipping any "// ===" divider).
+func insertAfterMarker(path, marker string, block ...string) error {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
@@ -66,9 +70,9 @@ func addModuleLine(path, marker, moduleLine string) error {
 		insertAt++
 	}
 
-	out := make([]string, 0, len(lines)+1)
+	out := make([]string, 0, len(lines)+len(block))
 	out = append(out, lines[:insertAt]...)
-	out = append(out, "\t\t"+moduleLine)
+	out = append(out, block...)
 	out = append(out, lines[insertAt:]...)
 
 	return os.WriteFile(path, []byte(strings.Join(out, "\n")), 0o644)

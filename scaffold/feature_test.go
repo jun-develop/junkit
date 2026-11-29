@@ -4,7 +4,7 @@ package scaffold_test
 // TEST CASE OVERVIEW
 // =============================================================================
 //
-// File: scaffold_test.go
+// File: feature_test.go
 // Purpose: Verify feature naming, migration numbering, and generating/removing feature files.
 // Type: Unit (uses temporary directories)
 //
@@ -36,10 +36,10 @@ package scaffold_test
 // 22  TestNextMigrationSeq_ReturnsNextSequence             Directory does not exist              000001
 // 23  TestNextMigrationSeq_ReturnsNextSequence             Empty directory                       000001
 // 24  TestNextMigrationSeq_ReturnsNextSequence             Highest existing is 000003            000004
-// 25  TestGenerate_WritesFilesAndRegistersModule           Two templates and an fx.go            Files rendered; import and module line added to fx.go
-// 26  TestGenerate_RefusesToOverwriteExistingFile          Target file already exists            Returns an error; file unchanged
-// 27  TestGenerate_RenderErrorWritesNothing                Second template fails to render       Returns an error; no file written; rerun not blocked
-// 28  TestGenerate_WriteErrorRollsBackWrittenFiles         Second file cannot be written         Returns an error; first file removed again
+// 25  TestGenerateFeature_WritesFilesAndRegistersModule   Two templates and an fx.go            Files rendered; import and module line added to fx.go
+// 26  TestGenerateFeature_RefusesToOverwriteExistingFile  Target file already exists            Returns an error; file unchanged
+// 27  TestGenerateFeature_RenderErrorWritesNothing        Second template fails to render       Returns an error; no file written; rerun not blocked
+// 28  TestGenerateFeature_WriteErrorRollsBackWrittenFiles Second file cannot be written         Returns an error; first file removed again
 // 29  TestRemove_DeletesFeatureAndUnregistersModule        Feature dir, extra file, fx.go entry  All removed; fx.go no longer mentions the feature
 // 30  TestRemove_MissingExtraFileIsNotAnError              Extra file already absent             Returns no error
 // 31  TestRemove_MissingFeatureDirIsNotAnError             Feature dir already absent            Returns no error
@@ -141,6 +141,30 @@ func TestNewFeatureData_DerivesPluralAndModel(t *testing.T) {
 	}
 }
 
+func TestNewFeatureData_DerivesAdditionalFields(t *testing.T) {
+	data := scaffold.NewFeatureData("order_item", "jungo", "")
+
+	if data.PascalPlural != "OrderItems" {
+		t.Errorf("PascalPlural = %q, want %q", data.PascalPlural, "OrderItems")
+	}
+
+	if data.TableUpper != "ORDER_ITEMS" {
+		t.Errorf("TableUpper = %q, want %q", data.TableUpper, "ORDER_ITEMS")
+	}
+
+	if data.NameWords != "Order item" {
+		t.Errorf("NameWords = %q, want %q", data.NameWords, "Order item")
+	}
+
+	if data.PluralWords != "order items" {
+		t.Errorf("PluralWords = %q, want %q", data.PluralWords, "order items")
+	}
+
+	if data.PluralTitle != "Order items" {
+		t.Errorf("PluralTitle = %q, want %q", data.PluralTitle, "Order items")
+	}
+}
+
 func TestNextMigrationSeq_ReturnsNextSequence(t *testing.T) {
 	t.Run("missing directory returns 000001", func(t *testing.T) {
 		seq, err := scaffold.NextMigrationSeq(filepath.Join(t.TempDir(), "does-not-exist"))
@@ -183,7 +207,7 @@ func TestNextMigrationSeq_ReturnsNextSequence(t *testing.T) {
 	})
 }
 
-func TestGenerate_WritesFilesAndRegistersModule(t *testing.T) {
+func TestGenerateFeature_WritesFilesAndRegistersModule(t *testing.T) {
 	dir := t.TempDir()
 	fxFile := filepath.Join(dir, "fx.go")
 	fxContent := `package app
@@ -222,8 +246,8 @@ func GetFxOptions() []fx.Option {
 		ModuleLine: "product.Module,",
 	}
 
-	if err := scaffold.Generate(cfg); err != nil {
-		t.Fatalf("Generate() error = %v", err)
+	if err := scaffold.GenerateFeature(cfg); err != nil {
+		t.Fatalf("GenerateFeature() error = %v", err)
 	}
 
 	domainContent, err := os.ReadFile(filepath.Join(dir, "domain", "product.go"))
@@ -259,7 +283,7 @@ func GetFxOptions() []fx.Option {
 	}
 }
 
-func TestGenerate_RefusesToOverwriteExistingFile(t *testing.T) {
+func TestGenerateFeature_RefusesToOverwriteExistingFile(t *testing.T) {
 	dir := t.TempDir()
 	existing := filepath.Join(dir, "already-there.go")
 	if err := os.WriteFile(existing, []byte("package x\n"), 0o644); err != nil {
@@ -271,8 +295,8 @@ func TestGenerate_RefusesToOverwriteExistingFile(t *testing.T) {
 		Files: []scaffold.File{{Path: existing, Template: "package x\n// overwritten\n"}},
 	}
 
-	if err := scaffold.Generate(cfg); err == nil {
-		t.Fatal("Generate() error = nil, want it to refuse overwriting an existing file")
+	if err := scaffold.GenerateFeature(cfg); err == nil {
+		t.Fatal("GenerateFeature() error = nil, want it to refuse overwriting an existing file")
 	}
 
 	content, err := os.ReadFile(existing)
@@ -285,7 +309,7 @@ func TestGenerate_RefusesToOverwriteExistingFile(t *testing.T) {
 	}
 }
 
-func TestGenerate_RenderErrorWritesNothing(t *testing.T) {
+func TestGenerateFeature_RenderErrorWritesNothing(t *testing.T) {
 	dir := t.TempDir()
 	first := filepath.Join(dir, "a", "first.go")
 
@@ -297,24 +321,24 @@ func TestGenerate_RenderErrorWritesNothing(t *testing.T) {
 		},
 	}
 
-	if err := scaffold.Generate(cfg); err == nil {
-		t.Fatal("Generate() error = nil, want the render error")
+	if err := scaffold.GenerateFeature(cfg); err == nil {
+		t.Fatal("GenerateFeature() error = nil, want the render error")
 	}
 
 	if _, err := os.Stat(first); !os.IsNotExist(err) {
-		t.Fatalf("%s exists after a failed Generate, want nothing written (stat err = %v)", first, err)
+		t.Fatalf("%s exists after a failed GenerateFeature, want nothing written (stat err = %v)", first, err)
 	}
 
 	// A rerun with a fixed template must not be blocked by leftovers. Other errors (the fx file
 	// is missing on purpose) are not what this check is about.
 	cfg.Files[1].Template = "package b\n"
 	cfg.FxFile = filepath.Join(dir, "missing-fx.go")
-	if err := scaffold.Generate(cfg); err != nil && strings.Contains(err.Error(), "refusing to overwrite") {
+	if err := scaffold.GenerateFeature(cfg); err != nil && strings.Contains(err.Error(), "refusing to overwrite") {
 		t.Fatalf("rerun refused to overwrite: %v", err)
 	}
 }
 
-func TestGenerate_WriteErrorRollsBackWrittenFiles(t *testing.T) {
+func TestGenerateFeature_WriteErrorRollsBackWrittenFiles(t *testing.T) {
 	dir := t.TempDir()
 	first := filepath.Join(dir, "a", "first.go")
 	// A regular file where a parent directory is needed makes the second write fail.
@@ -331,8 +355,8 @@ func TestGenerate_WriteErrorRollsBackWrittenFiles(t *testing.T) {
 		},
 	}
 
-	if err := scaffold.Generate(cfg); err == nil {
-		t.Fatal("Generate() error = nil, want the write error")
+	if err := scaffold.GenerateFeature(cfg); err == nil {
+		t.Fatal("GenerateFeature() error = nil, want the write error")
 	}
 
 	if _, err := os.Stat(first); !os.IsNotExist(err) {
@@ -475,5 +499,55 @@ func TestRemove_ReturnsErrorWhenExtraFileCannotBeRemoved(t *testing.T) {
 
 	if err := scaffold.Remove(cfg); err == nil {
 		t.Fatal("Remove() error = nil, want the removal error")
+	}
+}
+
+func TestGenerate_AlignsOverviewAndHandlesTags(t *testing.T) {
+	dir := t.TempDir()
+	fxFile := filepath.Join(dir, "fx.go")
+	fxContent := "package app\n\nimport (\n\t\"jungo/internal/something\"\n)\n\n// FEATURES\n"
+	if err := os.WriteFile(fxFile, []byte(fxContent), 0o644); err != nil {
+		t.Fatalf("test setup: %v", err)
+	}
+
+	testFile := filepath.Join(dir, "service_test.go")
+	dtoFile := filepath.Join(dir, "dto.go")
+
+	testTmpl := "package test\n// #  Test Case  Scenario  Expected Result\n// 1  Test{{.Pascal}}_Create  Valid input  Created\n// 2  Test{{.Pascal}}_Get  Existing  Found\n"
+	dtoTmpl := "package dto\ntype Item struct {\n\tName string @@json:\"name\"@@\n}\n"
+
+	data := scaffold.NewFeatureData("order_item", "jungo", "")
+	cfg := scaffold.GenerateOptions{
+		Data: data,
+		Files: []scaffold.File{
+			{Path: testFile, Template: testTmpl},
+			{Path: dtoFile, Template: dtoTmpl},
+		},
+		FxFile:     fxFile,
+		ImportPath: "jungo/features/order_item",
+		Marker:     "// FEATURES",
+		ModuleLine: "order_item.Module,",
+	}
+
+	if err := scaffold.GenerateFeature(cfg); err != nil {
+		t.Fatalf("GenerateFeature() error = %v", err)
+	}
+
+	testContent, err := os.ReadFile(testFile)
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+
+	if !strings.Contains(string(testContent), "// 1  TestOrderItem_Create  Valid input  Created") {
+		t.Errorf("test overview not formatted as expected:\n%s", string(testContent))
+	}
+
+	dtoContent, err := os.ReadFile(dtoFile)
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+
+	if !strings.Contains(string(dtoContent), "`json:\"name\"`") {
+		t.Errorf("tag @@ not converted to backtick:\n%s", string(dtoContent))
 	}
 }

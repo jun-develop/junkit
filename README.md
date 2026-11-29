@@ -1274,37 +1274,67 @@ loc, fn := sqlfmt.Origin()           // "file:line" + function of the app code t
 
 ## 22. `scaffold`
 
-The engine behind a project's `make feature NAME=...` generator: name-form derivation, templated
-file rendering (`text/template`) and automatic Fx module registration. **Templates live in your
-app**, so generated code matches your own layering.
+The engine behind a project's `make feature NAME=...` and `make command NAME=...` generators:
+name-form derivation, templated file rendering (`text/template`) with built-in template functions,
+automatic test table alignment, and Fx module registration. **Templates live in your app**,
+so generated code matches your own layering.
+
+### Feature Generation
 
 ```go
-data := scaffold.NewFeatureData("product_category", "github.com/acme/api", "")
-// Pascal "ProductCategory", Camel "productCategory", Table "product_categories"
+data := scaffold.NewFeatureData("order_item", "github.com/acme/api", "")
+// Derives:
+// - .Pascal ("OrderItem"), .Camel ("orderItem"), .Plural ("order_items")
+// - .PascalPlural ("OrderItems"), .Table ("order_items"), .TableUpper ("ORDER_ITEMS")
+// - .NameWords ("Order item"), .PluralWords ("order items"), .PluralTitle ("Order items")
+// - .Model ("OrderItem"), .Module ("github.com/acme/api")
 
 seq, _ := scaffold.NextMigrationSeq("internal/database/primary/migrations") // "000007"
 
-err := scaffold.Generate(scaffold.GenerateOptions{
+err := scaffold.GenerateFeature(scaffold.GenerateOptions{
 	Data: data,
 	Files: []scaffold.File{
-		{Path: "internal/features/product_category/module.go", Template: moduleTmpl},
-		{Path: "internal/database/primary/migrations/" + seq + "_create_product_categories.up.sql", Template: upTmpl},
+		{Path: "internal/features/order_item/module.go", Template: moduleTmpl},
+		{Path: "internal/database/primary/migrations/" + seq + "_order_items.up.sql", Template: upTmpl},
 	},
 	FxFile:     "internal/app/fx.go",
-	ImportPath: "github.com/acme/api/internal/features/product_category",
+	ImportPath: "github.com/acme/api/internal/features/order_item",
 	Marker:     "// scaffold:modules", // ModuleLine is inserted after this comment line
-	ModuleLine: "product_category.Module,",
+	ModuleLine: "order_item.Module,",
 })
 
-// undo
+// Undo
 err = scaffold.Remove(scaffold.RemoveOptions{
-	Dirs:       []string{"internal/features/product_category"},
-	ExtraFiles: []string{"internal/database/primary/queries/product_category.sql"},
+	Dirs:       []string{"internal/features/order_item"},
+	ExtraFiles: []string{"internal/database/primary/queries/order_item.sql"},
 	FxFile:     "internal/app/fx.go",
-	ImportPath: "github.com/acme/api/internal/features/product_category",
-	ModuleLine: "product_category.Module,",
+	ImportPath: "github.com/acme/api/internal/features/order_item",
+	ModuleLine: "order_item.Module,",
 })
 ```
+
+### Command Generation
+
+```go
+err := scaffold.GenerateCommand(scaffold.CommandOptions{
+	Pascal:            "SyncOrders",
+	Signature:         "order:sync",
+	Package:           "command",
+	Template:          commandStubTmpl,
+	FilePath:          "internal/features/order/command/sync_orders_command.go",
+	ModuleFile:        "internal/features/order/module.go",
+	Marker:            "// COMMANDS",
+	Imports:           []string{"github.com/acme/api/internal/console", "github.com/acme/api/internal/features/order/command"},
+	Module:            "github.com/acme/api",
+	ConstructorPrefix: "command.", // registers command.NewSyncOrdersCommand
+})
+```
+
+### Template Features
+
+- **Built-in functions:** `backtick` (emits `` ` ``), `tag` (wraps in backticks), `toPascal`, `toCamel`, `toSnake`, `upper`, `lower`.
+- **Struct tag shorthand:** `@@json:"name"@@` is automatically converted to `` `json:"name"` ``.
+- **Test case overview alignment:** Test tables matching `// #  Test Case  Scenario  Expected Result` are automatically padded to align columns regardless of identifier length.
 
 ---
 
