@@ -81,3 +81,34 @@ func LowerFirst(s string) string {
 
 	return string(unicode.ToLower(r)) + s[size:]
 }
+
+// Slug converts a string into a sanitized, URL- and identifier-friendly kebab-case slug.
+// It converts PascalCase/camelCase identifiers, replaces non-alphanumeric characters with hyphens,
+// collapses consecutive hyphens, and trims leading and trailing hyphens.
+//
+// Usage:
+//
+//	stringx.Slug("Hello World")     // "hello-world"
+//	stringx.Slug("MyCoolApp")       // "my-cool-app"
+//	stringx.Slug("user_profile_id") // "user-profile-id"
+//	stringx.Slug("  --foo__bar--  ") // "foo-bar"
+func Slug(s string) string {
+	s = ToSnake(strings.TrimSpace(s))
+	var sb strings.Builder
+	lastDash := false
+
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			sb.WriteRune(r)
+			lastDash = false
+		} else {
+			if !lastDash && sb.Len() > 0 {
+				sb.WriteByte('-')
+				lastDash = true
+			}
+		}
+	}
+
+	return strings.Trim(sb.String(), "-")
+}
+

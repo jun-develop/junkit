@@ -8,8 +8,8 @@ package stringx_test
 // Purpose: Verify the case conversions between Go identifiers, snake_case and first-letter casing.
 // Type: Unit
 //
-// Test functions: 5
-// Total scenarios: 22
+// Test functions: 6
+// Total scenarios: 32
 //
 // #   Test Case                              Scenario                               Expected Result
 // 1   TestToSnake_ConvertsIdentifiers        Two words ("UserName")                 "user_name"
@@ -34,6 +34,16 @@ package stringx_test
 // 20  TestLowerFirst_LowercasesFirstLetter   Empty string                           Empty string
 // 21  TestLowerFirst_LowercasesFirstLetter   Upper-case first letter                First letter lower-cased
 // 22  TestLowerFirst_LowercasesFirstLetter   Already lower-case                     Unchanged
+// 23  TestSlug_ConvertsToKebabSlug           PascalCase ("MyCoolApp")               "my-cool-app"
+// 24  TestSlug_ConvertsToKebabSlug           camelCase ("myCoolApp")                "my-cool-app"
+// 25  TestSlug_ConvertsToKebabSlug           Words with spaces ("Hello World")      "hello-world"
+// 26  TestSlug_ConvertsToKebabSlug           Snake case ("user_profile_id")         "user-profile-id"
+// 27  TestSlug_ConvertsToKebabSlug           Special characters & punctuation       "hello-world"
+// 28  TestSlug_ConvertsToKebabSlug           Leading & trailing hyphens/spaces      "foo-bar"
+// 29  TestSlug_ConvertsToKebabSlug           Acronym at the end ("AvatarURL")       "avatar-url"
+// 30  TestSlug_ConvertsToKebabSlug           Acronym followed by a word ("APIKey")  "api-key"
+// 31  TestSlug_ConvertsToKebabSlug           Digit then a word ("Field2Name")       "field2-name"
+// 32  TestSlug_ConvertsToKebabSlug           Empty string                           Empty string
 //
 // =============================================================================
 
@@ -106,3 +116,19 @@ func TestLowerFirst_LowercasesFirstLetter(t *testing.T) {
 		{name: "already lower-case", in: "hello", want: "hello"},
 	})
 }
+
+func TestSlug_ConvertsToKebabSlug(t *testing.T) {
+	run(t, "Slug", stringx.Slug, []caseTest{
+		{name: "PascalCase", in: "MyCoolApp", want: "my-cool-app"},
+		{name: "camelCase", in: "myCoolApp", want: "my-cool-app"},
+		{name: "words with spaces", in: "Hello World", want: "hello-world"},
+		{name: "snake case", in: "user_profile_id", want: "user-profile-id"},
+		{name: "special characters & punctuation", in: "Hello, World! #2026", want: "hello-world-2026"},
+		{name: "leading & trailing hyphens/spaces", in: "  --foo___bar--  ", want: "foo-bar"},
+		{name: "acronym at the end", in: "AvatarURL", want: "avatar-url"},
+		{name: "acronym followed by a word", in: "APIKey", want: "api-key"},
+		{name: "digit then a word", in: "Field2Name", want: "field2-name"},
+		{name: "empty string", in: "", want: ""},
+	})
+}
+

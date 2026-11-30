@@ -276,7 +276,7 @@ run `go doc -all github.com/jun-develop/junkit/<package>` for the complete API.
 | [`upload`](#24-upload) | Checks an uploaded file's size, extension and sniffed content type before it is stored | — | functions |
 | [`apidoc`](#25-apidoc) | OpenAPI 3 document from your request/response structs (`json`/`form`, `binding`, `example` tags) and `apidoc.Route` descriptions; `Register` serves it with Scalar | — | functions |
 | [`slicex`](#26-slicex) | Slice helpers the standard `slices` package lacks: `Map(s, fn)` (empty input → `[]`, so JSON lists never render as `null`) | — | functions |
-| [`stringx`](#27-stringx) | Case conversion the standard `strings` package lacks: `ToSnake`, `ToPascal`, `ToCamel`, `UpperFirst`, `LowerFirst` | — | functions |
+| [`stringx`](#27-stringx) | Case conversion and slug helpers: `ToSnake`, `ToPascal`, `ToCamel`, `UpperFirst`, `LowerFirst`, `Slug` | — | functions |
 
 **Dependency graph** (what each `Module` needs injected):
 
@@ -300,23 +300,56 @@ mailer.Module        ← mailer.Options, *zap.Logger, *http.Client (optional)
 
 ## 5. `console`
 
-Colored, human-oriented status lines for **CLI tools, migration runners, code generators and
-`main` bootstrap** — not for request-time application logging (use `logger` for that).
+Colored, human-oriented status lines, interactive prompts, and terminal UI formatting for **CLI tools, migration runners, code generators, setup wizards, and `main` bootstrap** — not for request-time application logging (use `logger` for that).
+
+### Status Lines
 
 | Function | Output |
 |---|---|
-| `Successf(format, args...)` | green |
-| `Infof(format, args...)` | cyan |
-| `Warnf(format, args...)` | yellow, prefixed `Warning:` |
+| `Successf(format, args...)` / `Success(format, args...)` | green, prefixed with `✔` |
+| `Infof(format, args...)` / `Info(format, args...)` | cyan, prefixed with `›` |
+| `Warnf(format, args...)` / `Warn(format, args...)` | yellow, prefixed with `⚠` |
 | `Fatalf(format, args...)` | red, prefixed `Error:`, then `os.Exit(1)` |
+| `Error(format, args...)` | red to stderr, prefixed with `✖` |
 | `Stepf(icon, format, args...)` | bold, prefixed with `icon` |
 
+### Interactive Prompts & Terminal UI
+
+| Function | Description |
+|---|---|
+| `Prompt(question, defaultVal)` | Prompts for string input with default fallback |
+| `Password(question, defaultVal)` | Prompts for sensitive input without terminal echo |
+| `Confirm(question, defaultYes)` | Prompts a yes/no question (`[Y/n]` or `[y/N]`) |
+| `Select(question, options, default)` | Prompts user to pick from a list of options |
+| `Box(title, lines)` | Draws an aligned, bordered UTF-8 box |
+| `Section(title)` | Draws a horizontal section divider |
+
 ```go
-console.Stepf("🏗️", "generating handler for %s", name)
-console.Infof("applying migration %s", file)
-console.Warnf("no .env file found, using defaults")
-console.Successf("migration applied")
-console.Fatalf("cannot connect to database: %v", err) // exits
+// Interactive prompt
+name, err := console.Prompt("App name", "jungo")
+
+// Confirmation
+if confirm, _ := console.Confirm("Overwrite existing file?", false); !confirm {
+    console.Info("Operation skipped")
+    return
+}
+
+// Bordered summary box
+console.Box("SETUP SUMMARY", []string{
+    "App Name : my-app",
+    "Port     : 8080",
+    "Status   : Configured",
+})
+```
+
+For custom I/O or testing, create an isolated instance:
+```go
+term := console.New(
+    console.WithInput(customReader),
+    console.WithOutput(customWriter),
+    console.WithColor(false), // disable ANSI styling
+)
+ans, _ := term.Prompt("Enter value", "default")
 ```
 
 ---
@@ -1484,7 +1517,7 @@ return slicex.Map(rows, mapUser), nil
 
 ## 27. `stringx`
 
-Case conversion the standard `strings` package lacks. Use it instead of writing a local helper.
+Case conversion and slug helpers the standard `strings` package lacks. Use it instead of writing a local helper.
 
 ```go
 stringx.ToSnake("AvatarURL")    // "avatar_url" (an acronym stays one word)
@@ -1492,6 +1525,7 @@ stringx.ToPascal("order_item")  // "OrderItem"
 stringx.ToCamel("order_item")   // "orderItem"
 stringx.UpperFirst("đẹp trai")  // "Đẹp trai" (rune-safe)
 stringx.LowerFirst("Hello")     // "hello"
+stringx.Slug("My Cool App")     // "my-cool-app" (kebab-case identifier/URL slug)
 ```
 
 ---
